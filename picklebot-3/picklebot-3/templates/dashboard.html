@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Picklebot Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #5f72bd 0%, #9b59b6 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .controls {
+            padding: 25px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        .controls label {
+            font-weight: 600;
+            color: #495057;
+            margin-right: 15px;
+            font-size: 1.1em;
+        }
+        
+        .controls select {
+            padding: 12px 20px;
+            font-size: 16px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            min-width: 300px;
+            transition: all 0.3s;
+        }
+        
+        .controls select:hover {
+            border-color: #667eea;
+        }
+        
+        .controls select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .messages-container {
+            padding: 30px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        
+        .message {
+            margin-bottom: 20px;
+            padding: 15px 20px;
+            border-radius: 10px;
+            position: relative;
+            animation: fadeIn 0.3s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .message.user {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+        }
+        
+        .message.assistant {
+            background: #f3e5f5;
+            border-left: 4px solid #9c27b0;
+        }
+        
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .message-role {
+            font-weight: bold;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .message.user .message-role {
+            color: #1976d2;
+        }
+        
+        .message.assistant .message-role {
+            color: #7b1fa2;
+        }
+        
+        .message-content {
+            color: #333;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .delete-btn {
+            background: #ff5252;
+            color: white;
+            border: none;
+            padding: 6px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+        
+        .delete-btn:hover {
+            background: #ff1744;
+            transform: scale(1.05);
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+        
+        .empty-state svg {
+            width: 120px;
+            height: 120px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+        
+        .empty-state h2 {
+            margin-bottom: 10px;
+            color: #495057;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 20px;
+            padding: 20px 25px;
+            background: #fff;
+            border-top: 2px solid #e9ecef;
+        }
+        
+        .stat-item {
+            flex: 1;
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🥒 Picklebot Dashboard</h1>
+            <p>View and manage conversations</p>
+        </div>
+        
+        <div class="controls">
+            <label for="userSelect">Select User/Channel:</label>
+            <select id="userSelect">
+                <option value="">-- Select a conversation --</option>
+            </select>
+        </div>
+        
+        <div class="messages-container" id="messagesContainer">
+            <div class="loading">Loading conversations...</div>
+        </div>
+        
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="totalConversations">0</div>
+                <div class="stat-label">Total Conversations</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="totalMessages">0</div>
+                <div class="stat-label">Total Messages</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="hiddenMessages">0</div>
+                <div class="stat-label">Hidden Messages</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let conversationsData = {};
+        let hiddenCount = 0;
+
+        // Load conversations from API
+        async function loadConversations() {
+            try {
+                const response = await fetch('/api/conversations');
+                const data = await response.json();
+                conversationsData = data.conversations;
+                hiddenCount = data.hidden_count;
+                
+                // Update stats
+                const totalConvs = Object.keys(conversationsData).length;
+                let totalMsgs = 0;
+                Object.values(conversationsData).forEach(msgs => {
+                    totalMsgs += msgs.length;
+                });
+                
+                document.getElementById('totalConversations').textContent = totalConvs;
+                document.getElementById('totalMessages').textContent = totalMsgs;
+                document.getElementById('hiddenMessages').textContent = hiddenCount;
+                
+                // Populate dropdown
+                populateDropdown();
+                
+                // Show initial message
+                showEmptyState();
+            } catch (error) {
+                console.error('Error loading conversations:', error);
+                document.getElementById('messagesContainer').innerHTML = 
+                    '<div class="empty-state"><h2>Error loading conversations</h2><p>Please try refreshing the page</p></div>';
+            }
+        }
+
+        function populateDropdown() {
+            const select = document.getElementById('userSelect');
+            select.innerHTML = '<option value="">-- Select a conversation --</option>';
+            
+            Object.keys(conversationsData).forEach(contextKey => {
+                const option = document.createElement('option');
+                option.value = contextKey;
+                const label = contextKey === 'dm' ? 'Direct Messages' : `Server: ${contextKey}`;
+                option.textContent = `${label} (${conversationsData[contextKey].length} messages)`;
+                select.appendChild(option);
+            });
+        }
+
+        function showEmptyState() {
+            document.getElementById('messagesContainer').innerHTML = `
+                <div class="empty-state">
+                    <h2>👈 Select a conversation</h2>
+                    <p>Choose a user or channel from the dropdown above to view messages</p>
+                </div>
+            `;
+        }
+
+        function displayMessages(contextKey) {
+            const messages = conversationsData[contextKey] || [];
+            const container = document.getElementById('messagesContainer');
+            
+            if (messages.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <h2>No messages yet</h2>
+                        <p>This conversation doesn't have any messages</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = '';
+            
+            messages.forEach(msg => {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${msg.role}`;
+                messageDiv.setAttribute('data-msg-id', msg.id);
+                
+                messageDiv.innerHTML = `
+                    <div class="message-header">
+                        <span class="message-role">${msg.role}</span>
+                        <button class="delete-btn" onclick="hideMessage('${msg.id}')">Hide</button>
+                    </div>
+                    <div class="message-content">${escapeHtml(msg.content)}</div>
+                `;
+                
+                container.appendChild(messageDiv);
+            });
+        }
+
+        async function hideMessage(messageId) {
+            try {
+                const response = await fetch('/api/hide_message', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message_id: messageId })
+                });
+                
+                if (response.ok) {
+                    // Remove message from DOM with animation
+                    const messageElement = document.querySelector(`[data-msg-id="${messageId}"]`);
+                    if (messageElement) {
+                        messageElement.style.animation = 'fadeOut 0.3s ease-out';
+                        setTimeout(() => {
+                            messageElement.remove();
+                            // Check if container is now empty
+                            const container = document.getElementById('messagesContainer');
+                            if (container.children.length === 0) {
+                                showEmptyState();
+                            }
+                        }, 300);
+                    }
+                    
+                    // Reload to get accurate counts from server
+                    await loadConversations();
+                }
+            } catch (error) {
+                console.error('Error hiding message:', error);
+                alert('Failed to hide message. Please try again.');
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Event listener for dropdown
+        document.getElementById('userSelect').addEventListener('change', function() {
+            const contextKey = this.value;
+            if (contextKey) {
+                displayMessages(contextKey);
+            } else {
+                showEmptyState();
+            }
+        });
+
+        // Add fade out animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fadeOut {
+                from { opacity: 1; transform: translateY(0); }
+                to { opacity: 0; transform: translateY(-10px); }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Load conversations on page load
+        loadConversations();
+        
+        // Refresh every 5 seconds
+        setInterval(loadConversations, 5000);
+    </script>
+</body>
+</html>
